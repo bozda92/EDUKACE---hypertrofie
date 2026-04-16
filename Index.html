@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hypertrofie — TrainingBase Edukace</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --bg:#131918;--surface:#1a2120;--surface2:#202928;--surface3:#263130;
+    --border:#2a3533;--border2:#354543;
+    --teal:#2dd4bf;--teal-bg:rgba(45,212,191,0.08);
+    --text:#e8eeec;--text2:#8fa39e;--text3:#5a706b;
+    --red:#f87171;--amber:#fbbf24;--green:#4ade80;--purple:#a78bfa;
+    --radius:10px;--radius-sm:7px;
+  }
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+  /* MODAL OVERLAY */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100;}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;width:100%;max-width:820px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;}
+
+  /* MODAL HEADER */
+  .modal-header{padding:20px 24px 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
+  .modal-header-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;}
+  .modal-tag{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--teal);text-transform:uppercase;margin-bottom:4px;}
+  .modal-title{font-size:20px;font-weight:600;}
+  .modal-meta{font-size:12px;color:var(--text3);margin-top:3px;}
+  .modal-close{background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;padding:2px 6px;border-radius:6px;line-height:1;flex-shrink:0;}
+  .modal-close:hover{color:var(--text);background:var(--surface2);}
+
+  /* PROGRESS BAR */
+  .progress-row{display:flex;align-items:center;gap:12px;}
+  .progress-label{font-size:12px;color:var(--text3);white-space:nowrap;}
+  .progress-track{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+  .progress-fill{height:100%;background:var(--teal);border-radius:2px;transition:width .4s ease;}
+  .progress-pct{font-family:'DM Mono',monospace;font-size:12px;color:var(--teal);white-space:nowrap;}
+
+  /* CHAPTER TABS */
+  .chapter-tabs{display:flex;gap:6px;padding:14px 24px;border-bottom:1px solid var(--border);overflow-x:auto;flex-shrink:0;scrollbar-width:none;}
+  .chapter-tabs::-webkit-scrollbar{display:none;}
+  .ch-tab{flex-shrink:0;padding:6px 14px;border-radius:20px;border:1px solid var(--border2);background:none;color:var(--text3);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap;}
+  .ch-tab:hover{border-color:var(--teal);color:var(--text);}
+  .ch-tab.active{background:var(--teal);border-color:var(--teal);color:#0d1a18;font-weight:600;}
+  .ch-tab.done{border-color:rgba(74,222,128,0.3);color:var(--green);}
+
+  /* MODAL BODY */
+  .modal-body{flex:1;overflow-y:auto;padding:28px 28px 20px;}
+
+  /* Chapter content */
+  .chapter{display:none;}
+  .chapter.active{display:block;}
+  .ch-num{font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--teal);text-transform:uppercase;margin-bottom:6px;}
+  .ch-title{font-size:24px;font-weight:600;line-height:1.3;margin-bottom:8px;}
+  .ch-desc{font-size:13px;color:var(--text3);line-height:1.6;margin-bottom:24px;max-width:580px;}
+  .ch-divider{border:none;border-top:1px solid var(--border);margin:20px 0;}
+
+  /* Section heading */
+  .s-label{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--teal);text-transform:uppercase;margin-bottom:10px;}
+
+  /* Body text */
+  .body-text{font-size:13px;color:var(--text2);line-height:1.8;margin-bottom:12px;}
+  .body-text strong{color:var(--text);}
+
+  /* KEY BOX */
+  .key-box{border-radius:var(--radius-sm);padding:14px 16px;margin:14px 0;border-left:3px solid;}
+  .key-box.teal{background:var(--teal-bg);border-color:var(--teal);}
+  .key-box.amber{background:rgba(251,191,36,0.07);border-color:var(--amber);}
+  .key-box.red{background:rgba(248,113,113,0.07);border-color:var(--red);}
+  .key-box.green{background:rgba(74,222,128,0.07);border-color:var(--green);}
+  .key-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px;}
+  .key-label.teal{color:var(--teal);}
+  .key-label.amber{color:var(--amber);}
+  .key-label.red{color:var(--red);}
+  .key-label.green{color:var(--green);}
+  .key-text{font-size:13px;color:var(--text2);line-height:1.7;}
+  .key-text strong{color:var(--text);}
+
+  /* TABLE */
+  .data-table{width:100%;border-collapse:collapse;margin:12px 0 16px;font-size:12px;}
+  .data-table th{background:var(--teal);color:#0d1a18;font-weight:700;padding:8px 12px;text-align:left;font-size:10px;letter-spacing:.06em;text-transform:uppercase;}
+  .data-table th:first-child{border-radius:var(--radius-sm) 0 0 0;}
+  .data-table th:last-child{border-radius:0 var(--radius-sm) 0 0;}
+  .data-table td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:top;}
+  .data-table tr:last-child td{border-bottom:none;}
+  .data-table tr:nth-child(even) td{background:var(--surface2);}
+  .data-table td:first-child{color:var(--text);font-weight:500;}
+  .td-check{color:var(--green);}
+  .td-cross{color:var(--red);}
+
+  /* CHECKLIST */
+  .ch-list{display:flex;flex-direction:column;gap:6px;margin:10px 0;}
+  .ch-list li{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--text2);line-height:1.5;list-style:none;}
+  .ch-list li::before{content:'→';color:var(--teal);flex-shrink:0;}
+
+  /* MODAL FOOTER */
+  .modal-footer{padding:14px 24px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+  .btn-prev{background:var(--surface2);border:1px solid var(--border2);color:var(--text2);font-family:inherit;font-size:13px;font-weight:500;padding:8px 18px;border-radius:var(--radius-sm);cursor:pointer;transition:all .15s;}
+  .btn-prev:hover{border-color:var(--teal);color:var(--teal);}
+  .btn-next{background:var(--teal);border:none;color:#0d1a18;font-family:inherit;font-size:13px;font-weight:600;padding:8px 20px;border-radius:var(--radius-sm);cursor:pointer;transition:opacity .15s;display:flex;align-items:center;gap:6px;}
+  .btn-next:hover{opacity:.88;}
+
+  /* background page */
+  .bg-page{padding:40px;display:flex;align-items:center;justify-content:center;min-height:100vh;}
+  .bg-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;max-width:500px;width:100%;cursor:pointer;transition:border-color .2s;}
+  .bg-card:hover{border-color:var(--teal);}
+</style>
+</head>
+<body>
+
+<div class="overlay">
+<div class="modal">
+
+  <!-- HEADER -->
+  <div class="modal-header">
+    <div class="modal-header-top">
+      <div>
+        <div class="modal-tag">Hypertrofie</div>
+        <div class="modal-title">Hypertrofie — kompletní průvodce</div>
+        <div class="modal-meta">12 kapitol · ~30 min čtení</div>
+      </div>
+      <button class="modal-close">✕</button>
+    </div>
+    <div class="progress-row">
+      <div class="progress-label" id="prog-label">Kapitola 1 z 15</div>
+      <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:6.7%"></div></div>
+      <div class="progress-pct" id="prog-pct">7 %</div>
+    </div>
+  </div>
+
+  <!-- CHAPTER TABS -->
+  <div class="chapter-tabs" id="ch-tabs"></div>
+
+  <!-- BODY -->
+  <div class="modal-body">
+
+    <!-- KAP 1 -->
+    <div class="chapter active" id="ch-1">
+      <div class="ch-num">Kapitola 1</div>
+      <div class="ch-title">Co je hypertrofie a jak funguje</div>
+      <div class="ch-desc">Hypertrofie znamená nárůst průřezu svalového vlákna. Děje se tak syntézou nových kontraktilních proteinů — aktinu a myosinu — jako odpověď na mechanický stres. Bez dostatečného stimulu k syntéze nedochází.</div>
+
+      <div class="s-label">Tři mechanismy hypertrofie</div>
+      <table class="data-table">
+        <thead><tr><th>Mechanismus</th><th>Role</th><th>Popis</th></tr></thead>
+        <tbody>
+          <tr><td>Mechanická tenze</td><td>PRIMÁRNÍ</td><td>Aktivace mTOR přes napínání sarkomerů. Závisí na zátěži a rekrutaci MJ.</td></tr>
+          <tr><td>Metabolický stres</td><td>SEKUNDÁRNÍ</td><td>Akumulace metabolitů při déletrvajících kontrakcích. Buněčný otok.</td></tr>
+          <tr><td>Svalové poškození</td><td>TERCIÁRNÍ</td><td>Mikrotraumata z excentriky. Hypertrofie může probíhat i bez poškození.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="key-box teal">
+        <div class="key-label teal">! Klíčový poznatek</div>
+        <div class="key-text">Mechanická tenze je nadřazená. Metabolický stres a poškození jsou doplňkové.<br>Trénink zaměřený primárně na pumpu nebo bolest svalů druhý den nepovede k optimální hypertrofii.</div>
+      </div>
+
+      <div class="ch-divider"></div>
+      <div class="s-label">Proč potřebujeme pomalou kontrakci?</div>
+      <div class="body-text">Hypertrofie nastává tehdy, když je svalové vlákno aktivní a zároveň se pomalu zkracuje. Tím vznikají aktin-myosinové můstky — čím více můstků a čím déle jsou v kontaktu, tím větší mechanická tenze na vlákno.</div>
+
+      <table class="data-table">
+        <thead><tr><th></th><th>Pomalá kontrakce</th><th>Rychlá kontrakce</th></tr></thead>
+        <tbody>
+          <tr><td>Rekrutace MJ</td><td>Plná — vlákno plně aktivní</td><td>Plná — ale krátce</td></tr>
+          <tr><td>Aktin-myosin můstky</td><td>Maximum — dostatek času</td><td>Minimum — nestačí čas</td></tr>
+          <tr><td>Mechanická tenze</td><td><span class="td-check">Vysoká ✓</span></td><td><span class="td-cross">Nízká ✗</span></td></tr>
+          <tr><td>Nastává při</td><td>Blízkosti selhání nebo velké váze</td><td>Plyometrie, sprint, olymp. lifty</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- KAP 2 -->
+    <div class="chapter" id="ch-2">
+      <div class="ch-num">Kapitola 2</div>
+      <div class="ch-title">Motorické jednotky a rekrutace</div>
+      <div class="ch-desc">Motorická jednotka = jeden motorický neuron + všechna svalová vlákna, která inervuje. Henneman's Size Principle říká: vlákna jsou rekrutována od nejmenších po největší. Největší vlákna (typ II) mají nejvyšší potenciál k hypertrofii — ale jsou rekrutována jako poslední.</div>
+
+      <div class="s-label">Kdy se aktivují největší motorické jednotky?</div>
+      <table class="data-table">
+        <thead><tr><th>Metoda</th><th>Rekrutace Typ II</th><th>Tenze</th><th>Pro hypertrofii</th></tr></thead>
+        <tbody>
+          <tr><td>Cvičení blízko selhání</td><td>ANO — únava nutí CNS</td><td>VYSOKÁ</td><td><span class="td-check">ANO ✓</span></td></tr>
+          <tr><td>Velká váha (&gt;80% 1RM)</td><td>ANO — zátěž nutí CNS</td><td>VYSOKÁ</td><td><span class="td-check">ANO ✓</span></td></tr>
+          <tr><td>Záměrné zpomalení</td><td>NE — váha nestačí</td><td>NÍZKÁ</td><td><span class="td-cross">NE ✗</span></td></tr>
+          <tr><td>Rychlá kontrakce</td><td>ANO</td><td>NÍZKÁ (čas)</td><td>ČÁSTEČNĚ</td></tr>
+          <tr><td>Pump, daleko od selhání</td><td>NE</td><td>NÍZKÁ</td><td><span class="td-cross">NE ✗</span></td></tr>
+        </tbody>
+      </table>
+
+      <div class="key-box red">
+        <div class="key-label red">Nejčastější chyba trenérů</div>
+        <div class="key-text">Záměrné zpomalení koncentrické fáze NE-aktivuje vysokoprahové motorické jednotky.<br>Váha musí být natolik těžká nebo sval natolik unavený, že pohyb se zpomalí nedobrovolně. Teprve tehdy rekrutujeme vlákna, která rostou.</div>
+      </div>
+      <div class="key-box teal">
+        <div class="key-label teal">Praktické pravidlo</div>
+        <div class="key-text">Pokud klient zvládne udělat cvik výrazně rychleji nebo s lepší technikou — je příliš daleko od selhání. Stimul je minimální bez ohledu na počet opakování.</div>
+      </div>
+    </div>
+
+    <!-- KAP 3 -->
+    <div class="chapter" id="ch-3">
+      <div class="ch-num">Kapitola 3</div>
+      <div class="ch-title">Efektivní opakování a blízkost selhání</div>
+      <div class="ch-desc">Ne všechna opakování jsou si rovna. Efektivní opakování jsou ta, při kterých dochází k plné rekrutaci motorických jednotek a pomalé kontrakci zároveň. Výzkum ukazuje, že jde přibližně o posledních 5 opakování před selháním — bez ohledu na celkový počet v sérii.</div>
+
+      <div class="key-box teal">
+        <div class="key-label teal">Cílový objem — praktické číslo</div>
+        <div class="key-text"><strong>16–21 efektivních opakování na svalovou skupinu za trénink.</strong><br>Toto není celkový počet opakování. Je to součet těch posledních náročných opakování přes všechny série dohromady.</div>
+      </div>
+
+      <div class="s-label">Příklad: Hrudník, 4×12, RPE 8–9</div>
+      <table class="data-table">
+        <thead><tr><th>Série</th><th>Situace</th><th>Eff. opakování</th><th>Průběžný součet</th></tr></thead>
+        <tbody>
+          <tr><td>Série 1</td><td>Svaly čerstvé, poslední 3 rep náročné</td><td>3</td><td>3</td></tr>
+          <tr><td>Série 2</td><td>Mírná únava, poslední 4 rep náročné</td><td>4</td><td>7</td></tr>
+          <tr><td>Série 3</td><td>Únava roste, poslední 4 rep těžké</td><td>4</td><td>11</td></tr>
+          <tr><td>Série 4</td><td>Max. únava, poslední 5 rep na hranici</td><td>5</td><td><strong>16 ✓</strong></td></tr>
+        </tbody>
+      </table>
+      <div class="body-text" style="color:var(--teal);font-weight:500;">Celkem: 16 efektivních opakování → spodní hranice optima. ✓</div>
+
+      <div class="key-box amber">
+        <div class="key-label amber">Proč ne víc sérií?</div>
+        <div class="key-text">Každá série přináší stimul, ale i únavu. Po 4–5 sériích únava převáží nad benefitem.<br>Více sérií = více poškození, delší regenerace, horší kvalita dalšího tréninku.<br>Cíl: dosáhnout 16–21 efektivních opakování s co nejmenším počtem sérií.</div>
+      </div>
+
+      <div class="s-label">RPE a RIR — jak číst blízkost selhání</div>
+      <table class="data-table">
+        <thead><tr><th>RPE</th><th>RIR</th><th>Popis</th><th>Vhodnost</th></tr></thead>
+        <tbody>
+          <tr><td>10</td><td>0</td><td>Selhání — nedalo by se udělat ani 1 rep navíc</td><td>Jen výjimečně (pokročilí)</td></tr>
+          <tr><td>9</td><td>1</td><td>1 opakování v zásobě</td><td><span class="td-check">Výborné — silný stimul</span></td></tr>
+          <tr><td>8</td><td>2</td><td>2 opakování v zásobě</td><td><span class="td-check">Výborné — dobrý stimul</span></td></tr>
+          <tr><td>7</td><td>3</td><td>3 opakování v zásobě</td><td>Dobré — slabší stimul</td></tr>
+          <tr><td>6</td><td>4+</td><td>Komfortní zóna</td><td><span class="td-cross">Nedostatečné pro hypertrofii</span></td></tr>
+        </tbody>
+      </table>
+
+      <div class="key-box amber">
+        <div class="key-label amber">Pozor na začátečníky</div>
+        <div class="key-text">Začátečníci systematicky podceňují blízkost selhání. Říkají RPE 8, ale ve skutečnosti mají 5+ opakování v zásobě. Nauč je nejprve techniku selhání na bezpečných cvicích (leg press, stroje, kabely) než začneš sledovat RPE.</div>
+      </div>
+    </div>
+
+    <!-- KAP 4 -->
+    <div class="chapter" id="ch-4">
+      <div class="ch-num">Kapitola 4</div>
+      <div class="ch-title">Rozsah opakování</div>
+      <div class="ch-desc">Výzkum opakovaně potvrzuje: 5–30 opakování do selhání produkuje srovnatelnou hypertrofii. Rozsah opakování není primární proměnná. Určuje však charakter stimulu, míru únavy a praktickou použitelnost.</div>
+
+      <table class="data-table">
+        <thead><tr><th>Rozsah</th><th>% 1RM</th><th>Mechanismus</th><th>Únava CNS</th><th>Použití</th></tr></thead>
+        <tbody>
+          <tr><td><strong>1–5 rep</strong></td><td>85–100%</td><td>Mechanická tenze</td><td>Vysoká</td><td>Silové báze, pokročilí</td></tr>
+          <tr><td><strong>6–10 rep</strong></td><td>70–85%</td><td>Tenze + metabol.</td><td>Střední–vysoká</td><td>Zlatý střed hypertrofie</td></tr>
+          <tr><td><strong>11–20 rep</strong></td><td>50–70%</td><td>Tenze + metabol.</td><td>Střední</td><td>Izolace, stroje, kabely</td></tr>
+          <tr><td><strong>20–30 rep</strong></td><td>40–50%</td><td>Metabolický stres</td><td>Nízká CNS</td><td>Pump práce, rehab</td></tr>
+        </tbody>
+      </table>
+
+      <div class="key-box teal">
+        <div class="key-label teal">Doporučení pro praxi</div>
+        <div class="key-text">~20% těžká práce (1–8 rep) — silová báze<br>~60% hypertrofní jádro (8–15 rep) — hlavní objem<br>~20% pump práce (15–30 rep) — doplňkový stimulus<br><br>Toto není dogma — přizpůsob preferencím klienta a fázi tréninku.</div>
+      </div>
+    </div>
+
+    <!-- KAP 5 -->
+    <div class="chapter" id="ch-5">
+      <div class="ch-num">Kapitola 5</div>
+      <div class="ch-title">Objem tréninku — série a jejich efekt</div>
+      <div class="ch-desc">Tréninkový objem (počet efektivních sérií na svalovou skupinu za týden) je nejsilnější proměnná pro hypertrofii. Platí zákon klesajících výnosů — každá další série přináší méně stimulu a více únavy.</div>
+
+      <div class="s-label">Klesající efekt sérií v rámci jednoho tréninku</div>
+      <table class="data-table">
+        <thead><tr><th>Série</th><th>Efekt</th><th>Komentář</th></tr></thead>
+        <tbody>
+          <tr><td>1. série</td><td>Největší přínos</td><td>Svaly čerstvé, MJ plně dostupné, maximální kvalita stimulu.</td></tr>
+          <tr><td>2. série</td><td>Menší přínos</td><td>Akumulace únavy snižuje kvalitu. Stále dobrý stimul.</td></tr>
+          <tr><td>3. série a více</td><td>Klesající benefit</td><td>Únava dominuje. Stimul marginální, riziko poškození roste.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="s-label">Doporučený týdenní objem</div>
+      <table class="data-table">
+        <thead><tr><th>Úroveň</th><th>Min. objem</th><th>Optimum</th><th>Maximum</th></tr></thead>
+        <tbody>
+          <tr><td>Začátečník (0–1 rok)</td><td>4–6 sérií/skupina</td><td>6–10 sérií/skupina</td><td>12 sérií</td></tr>
+          <tr><td>Středně pokročilý (1–3 roky)</td><td>6–8 sérií/skupina</td><td>10–16 sérií/skupina</td><td>18 sérií</td></tr>
+          <tr><td>Pokročilý (3+ roky)</td><td>8–10 sérií/skupina</td><td>14–20 sérií/skupina</td><td>22+ sérií</td></tr>
+        </tbody>
+      </table>
+
+      <div class="key-box teal">
+        <div class="key-label teal">Praktické pravidlo</div>
+        <div class="key-text">Začni s nižším objemem, sleduj adaptaci a přidávej postupně.<br>Přidávat série je vždy snazší než řešit přetrénování.</div>
+      </div>
+    </div>
+
+    <!-- KAP 6 -->
+    <div class="chapter" id="ch-6">
+      <div class="ch-num">Kapitola 6</div>
+      <div class="ch-title">Frekvence tréninku</div>
+      <div class="ch-desc">Frekvence určuje, kolikrát za týden dostane svalová skupina stimul. Výzkum ukazuje, že 2× týdně je minimum pro optimální hypertrofii.</div>
+
+      <table class="data-table">
+        <thead><tr><th>Frekvence</th><th>Charakteristika</th><th>Série/trénink</th><th>Vhodné pro</th></tr></thead>
+        <tbody>
+          <tr><td>1× týdně</td><td>Funguje, ale suboptimálně</td><td>3–6 sérií</td><td>Omezený čas, začátečníci</td></tr>
+          <tr><td><strong>2× týdně</strong></td><td>Dobrý základ</td><td>2–4 série</td><td>Většina klientů</td></tr>
+          <tr><td>3–4× týdně</td><td>Ideální pro pokročilé</td><td>1–3 série</td><td>Pokročilí, vyšší objem</td></tr>
+        </tbody>
+      </table>
+
+      <table class="data-table">
+        <thead><tr><th>Intenzita</th><th>Objem</th><th>Min. interval do dalšího stimulu</th></tr></thead>
+        <tbody>
+          <tr><td>Lehký (RPE 6–7)</td><td>Nízký (2–4 série)</td><td>24–36 hodin</td></tr>
+          <tr><td>Střední (RPE 7–8)</td><td>Střední (4–8 sérií)</td><td>36–48 hodin</td></tr>
+          <tr><td>Vysoký (RPE 8–9+)</td><td>Vysoký (8+ sérií)</td><td>48–72 hodin</td></tr>
+        </tbody>
+      </table>
+
+      <div class="key-box teal">
+        <div class="key-label teal">Závěr</div>
+        <div class="key-text">Vyšší frekvence umožňuje nižší objem na trénink — a tím vyšší kvalitu každé série.<br>Pro většinu klientů: 2–3× týdně na skupinu, 2–4 kvalitní série na trénink.</div>
+      </div>
+    </div>
+
+    <!-- KAP 8 -->
+    <div class="chapter" id="ch-7">
+      <div class="ch-num">Kapitola 7</div>
+      <div class="ch-title">Výběr cviků — resistance profile a ROM</div>
+      <div class="ch-desc">Ideální cvik kombinuje: velký rozsah pohybu, napětí v protažené poloze, odpovídající resistance profile pro daný sval.</div>
+
+      <div class="s-label">Hierarchie nástrojů z hlediska hypertrofie</div>
+      <table class="data-table">
+        <thead><tr><th>Nástroj</th><th>Popis</th><th>Priorita</th></tr></thead>
+        <tbody>
+          <tr><td>Kabely</td><td>Konstantní napětí celým ROM. Nastavitelný úhel. Ideální pro izolaci.</td><td><strong>A</strong></td></tr>
+          <tr><td>Jednoručky</td><td>Možnost plného ROM. Unilaterální. Přirozená trajektorie.</td><td><strong>A</strong></td></tr>
+          <tr><td>Velká osa</td><td>Silová báze. Omezený ROM u některých cviků. Nutná technika.</td><td>B</td></tr>
+          <tr><td>Stroje</td><td>Fixní trajektorie. Bezpečné. Vhodné pro pump a začátečníky.</td><td><strong>A</strong></td></tr>
+          <tr><td>Gumy / TRX</td><td>Variabilní odpor. Vhodné doplnění, ne primární nástroj.</td><td>C</td></tr>
+        </tbody>
+      </table>
+
+      <div class="key-box teal">
+        <div class="key-label teal">Princip pro sestavení tréninku</div>
+        <div class="key-text">Compound lift jako základ (stroje, volné váhy, těžké, plný ROM), doplněný izolačními cviky na kabelu v protažené pozici.<br><br>Nepotřebuješ mnoho cviků — potřebuješ správné cviky dobře provedené.</div>
+      </div>
+    </div>
+
+    <!-- KAP 9 -->
+    <div class="chapter" id="ch-8">
+      <div class="ch-num">Kapitola 7</div>
+      <div class="ch-title">Pauzy mezi sériemi a organizace tréninku</div>
+      <div class="ch-desc">Délka pauzy ovlivňuje schopnost CNS a svalů regenerovat. Kratší pauzy zvyšují metabolický stres, delší umožňují vyšší kvalitu přístupu.</div>
+
+      <table class="data-table">
+        <thead><tr><th>Typ cviku</th><th>Optimální pauza</th><th>Proč</th></tr></thead>
+        <tbody>
+          <tr><td>Compound bilateral</td><td>2–3 minuty</td><td>Velká CNS zátěž, nutná plná regenerace</td></tr>
+          <tr><td>Compound unilateral</td><td>90s–2min / strana</td><td>Jedna strana odpočívá, druhá pracuje</td></tr>
+          <tr><td>Izolace</td><td>60–90 sekund</td><td>Nižší CNS nároky, rychlejší regenerace</td></tr>
+          <tr><td>Pump / 20+ rep</td><td>45–60 sekund</td><td>Cílem je metabolický stres</td></tr>
+        </tbody>
+      </table>
+
+      <div class="s-label">Supersety, drop sety, rest-pause</div>
+      <div class="body-text">Nejsou špatné — jsou nástroje. Jejich cílem je zvýšit efektivitu tréninku nebo přidat metabolický stimulus. Nutné je ale rozumět trade-offům.</div>
+
+      <table class="data-table">
+        <thead><tr><th>Metoda</th><th>Výhody</th><th>Nevýhody</th></tr></thead>
+        <tbody>
+          <tr><td>Supersety (antagonisté)</td><td>Úspora času, aktivní regenerace, hustota tréninku</td><td>Nižší absolutní váha, ne pro compound lifty</td></tr>
+          <tr><td>Drop sety</td><td>Max. metabolický stres, časová efektivita</td><td>Velká únava — jen pro izolaci, na konci tréninku</td></tr>
+          <tr><td>Rest-pause</td><td>Více efektivních opakování, blízkost selhání</td><td>Náročné na CNS — ne pro začátečníky</td></tr>
+        </tbody>
+      </table>
+
+      <div class="key-box teal">
+        <div class="key-label teal">Nejdůležitější bod</div>
+        <div class="key-text">Bez ohledu na strukturu, supersety nebo délku pauzy — <strong>přiblížit se selhání je podmínka nutná.</strong><br>Bez dostatečné blízkosti selhání nefunguje nic.</div>
+      </div>
+    </div>
+
+    <!-- KAP 10 -->
+    <div class="chapter" id="ch-9">
+      <div class="ch-num">Kapitola 7</div>
+      <div class="ch-title">Progrese — jak systematicky růst</div>
+      <div class="ch-desc">Progresivní přetížení je nadřazené všemu ostatnímu. Bez systematického zvyšování stimulu v čase nedochází k adaptaci.</div>
+
+      <div class="s-label">Metody progrese</div>
+      <div class="key-box teal" style="margin-bottom:8px;">
+        <div class="key-label teal">1. Lineární progrese (začátečníci)</div>
+        <div class="key-text">Každý trénink přidej váhu nebo opakování. +2,5 kg nebo +1 rep.<br>Funguje 3–6 měsíců u začátečníků bez omezení.</div>
+      </div>
+      <div class="key-box teal" style="margin-bottom:8px;">
+        <div class="key-label teal">2. Double progression</div>
+        <div class="key-text">Trénuj v rozsahu (např. 3×8–12). Dokud nedosáhneš horní hranice ve VŠECH sériích, drž váhu.<br>Po dosažení přidej váhu a začni od spodní hranice. Nejuniverzálnější metoda.</div>
+      </div>
+      <div class="key-box teal" style="margin-bottom:8px;">
+        <div class="key-label teal">3. RIR progrese</div>
+        <div class="key-text">Každý týden sniž RIR o 1.<br>Týden 1: RIR 3 → Týden 2: RIR 2 → Týden 3: RIR 1 → Týden 4: deload.</div>
+      </div>
+      <div class="key-box teal">
+        <div class="key-label teal">4. Volumová progrese</div>
+        <div class="key-text">Každý týden přidej 1 sérii na skupinu.<br>Jakmile dosáhneš maxima, udělej deload a začni nový blok.</div>
+      </div>
+
+      <div class="ch-divider"></div>
+      <div class="s-label">Deload — kdy a jak</div>
+      <table class="data-table">
+        <thead><tr><th>Signály pro deload</th><th>Jak udělat deload</th><th>Po deloadu</th></tr></thead>
+        <tbody>
+          <tr><td>Stagnace 2+ týdny</td><td>Drž cviky stejné</td><td>Nový výkonnostní peak</td></tr>
+          <tr><td>Klesající výkonnost</td><td>Sniž objem na 50%</td><td>Zvyš objem nebo intenzitu</td></tr>
+          <tr><td>Narušený spánek / motivace</td><td>Drž intenzitu (váhu) stejnou</td><td>Nový progresivní blok</td></tr>
+          <tr><td>Chronická bolest kloubů</td><td>Délka: 1 týden</td><td>Sleduj adaptaci 4 týdny</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- KAP 11 -->
+    <div class="chapter" id="ch-10">
+      <div class="ch-num">Kapitola 7</div>
+      <div class="ch-title">Začátečník vs. pokročilý</div>
+      <div class="ch-desc">Programování musí reflektovat tréninkový věk klienta. Začátečníci reagují na téměř jakýkoliv stimul — pokročilí potřebují přesnost a vyšší objem.</div>
+
+      <table class="data-table">
+        <thead><tr><th>Parametr</th><th>Začátečník (0–1 rok)</th><th>Středně pokr. (1–3 roky)</th><th>Pokročilý (3+ roky)</th></tr></thead>
+        <tbody>
+          <tr><td>Frekvence</td><td>2–3× / týden</td><td>2–3× / týden</td><td>3–4× / týden</td></tr>
+          <tr><td>Týdenní objem</td><td>6–10 sérií</td><td>10–16 sérií</td><td>16–22+ sérií</td></tr>
+          <tr><td>Intenzita (RPE)</td><td>RPE 6–7 (technika)</td><td>RPE 7–8</td><td>RPE 8–9+</td></tr>
+          <tr><td>Progrese</td><td>Lineární (každý trénink)</td><td>Double progression</td><td>Vlnová / periodizace</td></tr>
+          <tr><td>Blízkost selhání</td><td>Opatrně — stroje/kabely</td><td>Pravidelně</td><td>Systematicky</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- KAP 12 -->
+    <div class="chapter" id="ch-11">
+      <div class="ch-num">Kapitola 7</div>
+      <div class="ch-title">Výživa v kontextu hypertrofie</div>
+      <div class="ch-desc">Trénink je stimul. Výživa je podmínka pro realizaci adaptace. Bez dostatečného příjmu bílkovin a energie nedojde k plné hypertrofické odpovědi.</div>
+
+      <table class="data-table">
+        <thead><tr><th>Parametr</th><th>Minimum</th><th>Optimum</th><th>Poznámka</th></tr></thead>
+        <tbody>
+          <tr><td>Celkový protein</td><td>1,6 g/kg TH</td><td>2,0–2,2 g/kg TH</td><td>Při deficitu 2,4–2,8 g/kg</td></tr>
+          <tr><td>Energetický příjem</td><td>Údržba (TDEE)</td><td>Surplus +200–300 kcal</td><td>Bulk: max. +500 kcal/den</td></tr>
+          <tr><td>Rozložení proteinu</td><td>3 jídla / den</td><td>4–5 jídel s 30–40g</td><td>MPS: 0,4g/kg/jídlo</td></tr>
+          <tr><td>Sacharidy</td><td>Dle tolerance</td><td>3–5 g/kg TH</td><td>Klíčové pro glykogen</td></tr>
+          <tr><td>Timing proteinu</td><td>Není kritický</td><td>Po tréninku do 2h</td><td>30–40g kvalitní bílkoviny</td></tr>
+        </tbody>
+      </table>
+
+      <div class="key-box amber">
+        <div class="key-label amber">Role trenéra vs. nutričního specialisty</div>
+        <div class="key-text">Jako trenér pracuješ s principy: dostatečný protein, přiměřený kalorický příjem, konzistence.<br>Konkrétní jídelníčky a klinická výživa jsou doménou nutričního specialisty.</div>
+      </div>
+    </div>
+
+    
+
+
+    <!-- KAP 13 — SHRNUTÍ -->
+    <div class="chapter" id="ch-12">
+      <div class="ch-num">Kapitola 7</div>
+      <div class="ch-title">Shrnutí &amp; Implementační checklist</div>
+      <div class="ch-desc">Vše důležité na jednom místě. Použij jako kontrolní seznam před sestavením tréninkového plánu pro klienta.</div>
+
+      <div class="s-label">Klíčové principy — rychlé shrnutí</div>
+      <table class="data-table">
+        <thead><tr><th>Proměnná</th><th>Klíčové číslo / pravidlo</th></tr></thead>
+        <tbody>
+          <tr><td>Blízkost selhání</td><td>RIR 1–3 pro pracovní série. RPE 8–9.</td></tr>
+          <tr><td>Efektivní opakování</td><td>16–21 na skupinu za trénink</td></tr>
+          <tr><td>Týdenní objem</td><td>10–20 sérií dle úrovně</td></tr>
+          <tr><td>Frekvence</td><td>2–3× na skupinu týdně</td></tr>
+          <tr><td>Rozsah opakování</td><td>6–20 dle cviku a cíle</td></tr>
+          <tr><td>Pauzy</td><td>2–3 min compound, 60–90s izolace</td></tr>
+          <tr><td>Progrese</td><td>Double progression jako základ</td></tr>
+          <tr><td>Deload</td><td>Každé 4–8 týdnů, objem -50%</td></tr>
+          <tr><td>Protein</td><td>2,0–2,2 g/kg TH, 4–5 jídel</td></tr>
+        </tbody>
+      </table>
+
+      <div class="s-label">Implementační checklist</div>
+      <ul class="ch-list">
+        <li>Compound základ v každém tréninku (squat / hinge / push / pull)</li>
+        <li>Frekvence 2× týdně na každou svalovou skupinu</li>
+        <li>Objem v rozsahu MEV → MAV dle úrovně klienta</li>
+        <li>Rozsah opakování 6–20 dle cviku</li>
+        <li>Blízkost selhání RIR 1–3 pro pracovní série</li>
+        <li>Pauzy 2–3 min mezi těžkými compound sériemi</li>
+        <li>Progrese v každém tréninku (objem nebo váha)</li>
+        <li>Deload každé 4–8 týdnů naplánován</li>
+        <li>RPE / RIR konzistentně sledováno a zapisováno</li>
+      </ul>
+
+      <div class="key-box green" style="margin-top:20px;">
+        <div class="key-label green">Hotovo ✓</div>
+        <div class="key-text">Dokončil/a jsi celý průvodce hypertrofií. Tyto principy jsou vědecky podložené a aplikovatelné na 95 % klientů. Přizpůsob je individuálně — ale nepřeskakuj základy.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <div class="modal-footer">
+    <button class="btn-prev" id="btn-prev" onclick="navigate(-1)">← Předchozí</button>
+    <div style="font-size:12px;color:var(--text3);" id="footer-pos">1 / 15</div>
+    <button class="btn-next" id="btn-next" onclick="navigate(1)">Další kapitola →</button>
+  </div>
+
+</div>
+</div>
+
+<script>
+  const TOTAL = 12;
+  let current = 1;
+  const tabNames = ['Úvod','Motor. jednotky','Efektivní opakování','Rozsah opakování','Objem','Frekvence','Výběr cviků','Pauzy','Progrese','Začátečník vs. pokr.','Výživa','Shrnutí'];
+
+  // Build tabs
+  const tabsEl = document.getElementById('ch-tabs');
+  tabNames.forEach((name, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'ch-tab' + (i === 0 ? ' active' : '');
+    btn.textContent = (i+1) + '. ' + name;
+    btn.onclick = () => goTo(i+1);
+    tabsEl.appendChild(btn);
+  });
+
+  function goTo(n) {
+    document.querySelector('.chapter.active')?.classList.remove('active');
+    document.getElementById('ch-' + n).classList.add('active');
+    document.querySelectorAll('.ch-tab').forEach((t,i) => {
+      t.classList.toggle('active', i+1 === n);
+    });
+    current = n;
+    updateUI();
+    // Scroll tab into view
+    const activeTab = tabsEl.querySelectorAll('.ch-tab')[n-1];
+    activeTab?.scrollIntoView({behavior:'smooth', block:'nearest', inline:'center'});
+    document.querySelector('.modal-body').scrollTop = 0;
+  }
+
+  function navigate(dir) {
+    const next = current + dir;
+    if (next >= 1 && next <= TOTAL) goTo(next);
+  }
+
+  function updateUI() {
+    const pct = Math.round((current / TOTAL) * 100);
+    document.getElementById('prog-fill').style.width = pct + '%';
+    document.getElementById('prog-pct').textContent = pct + ' %';
+    document.getElementById('prog-label').textContent = 'Kapitola ' + current + ' z ' + TOTAL;
+    document.getElementById('footer-pos').textContent = current + ' / ' + TOTAL;
+    document.getElementById('btn-prev').style.opacity = current === 1 ? '0.3' : '1';
+    document.getElementById('btn-prev').disabled = current === 1;
+    document.getElementById('btn-next').textContent = current === TOTAL ? 'Dokončit ✓' : 'Další kapitola →';
+  }
+
+  updateUI();
+</script>
+</body>
+</html>
